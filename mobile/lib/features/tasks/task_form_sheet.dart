@@ -144,7 +144,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _category,
+                      value: _category,
                       decoration: const InputDecoration(labelText: 'Category'),
                       items: AppConstants.categories
                           .map((c) => DropdownMenuItem(value: c, child: Text(c)))
@@ -155,7 +155,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _priority,
+                      value: _priority,
                       decoration: const InputDecoration(labelText: 'Priority'),
                       items: AppConstants.priorities
                           .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -168,7 +168,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               if (widget.existingTask != null) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  initialValue: _status,
+                  value: _status,
                   decoration: const InputDecoration(labelText: 'Status'),
                   items: AppConstants.statuses
                       .map((s) => DropdownMenuItem(value: s, child: Text(s)))

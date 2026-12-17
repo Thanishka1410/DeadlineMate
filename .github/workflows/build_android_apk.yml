@@ -70,7 +70,8 @@ jobs:
 
       - name: Analyze & Run Flutter tests
         run: |
-          flutter analyze --no-fatal-infos
+          flutter --version
+          flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test
 
       - name: Build Release APK

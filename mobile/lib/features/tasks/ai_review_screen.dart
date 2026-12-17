@@ -101,7 +101,7 @@ class _AiReviewScreenState extends State<AiReviewScreen> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  initialValue: category,
+                  value: category,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: AppConstants.categories
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
@@ -110,7 +110,7 @@ class _AiReviewScreenState extends State<AiReviewScreen> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  initialValue: priority,
+                  value: priority,
                   decoration: const InputDecoration(labelText: 'Priority'),
                   items: AppConstants.priorities
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
