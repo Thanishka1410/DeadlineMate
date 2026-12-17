@@ -1,0 +1,83 @@
+name: Build DeadlineMate AI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build_android_apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android Gradle wrapper & configure desugaring
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            flutter create --platforms=android --org com.deadlinemate.ai --project-name deadlinemate_ai .
+          fi
+          python3 - <<'EOF'
+          from pathlib import Path
+          for p in [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]:
+              if not p.exists():
+                  continue
+              text = p.read_text()
+              if p.name.endswith(".kts"):
+                  text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+                  if "isCoreLibraryDesugaringEnabled" not in text:
+                      text = text.replace(
+                          "compileOptions {",
+                          "compileOptions {\n        isCoreLibraryDesugaringEnabled = true"
+                      )
+                  if "desugar_jdk_libs" not in text:
+                      text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+              else:
+                  text = text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 21")
+                  text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+                  if "coreLibraryDesugaringEnabled" not in text:
+                      text = text.replace(
+                          "compileOptions {",
+                          "compileOptions {\n        coreLibraryDesugaringEnabled true"
+                      )
+                  if "desugar_jdk_libs" not in text:
+                      text += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+              p.write_text(text)
+              print(f"Configured {p}")
+          EOF
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze & Run Flutter tests
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deadlinemate-ai-release-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
