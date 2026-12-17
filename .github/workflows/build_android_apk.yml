@@ -31,38 +31,59 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate Android Gradle wrapper & configure desugaring
+      - name: Generate Android Gradle wrapper & configure SDK/desugaring/R8
         run: |
           if [ ! -f "android/gradlew" ]; then
             flutter create --platforms=android --org com.deadlinemate.ai --project-name deadlinemate_ai .
           fi
+          cat <<'PROGUARD' > android/app/proguard-rules.pro
+          -dontwarn com.google.mlkit.**
+          -dontwarn com.google.android.gms.**
+          -dontwarn javax.annotation.**
+          PROGUARD
           python3 - <<'EOF'
           from pathlib import Path
+          import re
+
           for p in [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]:
               if not p.exists():
                   continue
               text = p.read_text()
               if p.name.endswith(".kts"):
                   text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+                  text = text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35")
                   if "isCoreLibraryDesugaringEnabled" not in text:
                       text = text.replace(
                           "compileOptions {",
                           "compileOptions {\n        isCoreLibraryDesugaringEnabled = true"
                       )
+                  if "isMinifyEnabled" not in text:
+                      text = text.replace(
+                          "signingConfig = signingConfigs.getByName(\"debug\")",
+                          "signingConfig = signingConfigs.getByName(\"debug\")\n            isMinifyEnabled = false\n            isShrinkResources = false"
+                      )
                   if "desugar_jdk_libs" not in text:
-                      text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+                      text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")\n}\n'
               else:
                   text = text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 21")
                   text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+                  text = text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35")
+                  text = text.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 35")
                   if "coreLibraryDesugaringEnabled" not in text:
                       text = text.replace(
                           "compileOptions {",
                           "compileOptions {\n        coreLibraryDesugaringEnabled true"
                       )
+                  if "minifyEnabled" not in text:
+                      text = text.replace(
+                          "signingConfig signingConfigs.debug",
+                          "signingConfig signingConfigs.debug\n            minifyEnabled false\n            shrinkResources false"
+                      )
                   if "desugar_jdk_libs" not in text:
-                      text += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+                      text += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n"
               p.write_text(text)
-              print(f"Configured {p}")
+              print(f"=== Configured {p} ===")
+              print(p.read_text())
           EOF
 
       - name: Install Flutter dependencies
