@@ -50,6 +50,7 @@ jobs:
               text = p.read_text()
               if p.name.endswith(".kts"):
                   text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+                  text = text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 37")
                   if "isCoreLibraryDesugaringEnabled" not in text:
                       text = text.replace(
                           "compileOptions {",
@@ -65,6 +66,8 @@ jobs:
               else:
                   text = text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 21")
                   text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+                  text = text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 37")
+                  text = text.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 37")
                   if "coreLibraryDesugaringEnabled" not in text:
                       text = text.replace(
                           "compileOptions {",
